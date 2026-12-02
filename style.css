@@ -109,6 +109,7 @@ button.link { background: none; border: none; color: var(--muted); padding: 8px 
 
 .status { text-align: center; min-height: 52px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .small { color: var(--muted); font-size: .9rem; }
+.ideal { color: var(--gold-2); border: 1px dashed var(--gold); border-radius: 8px; padding: 4px 12px; }
 .msg { font-weight: 700; padding: 6px 12px; border-radius: 8px; }
 .msg.ok { color: var(--ok); }
 .msg.bad { color: var(--bad); }

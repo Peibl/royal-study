@@ -39,6 +39,7 @@
   function startGame() {
     S.mode = document.querySelector('input[name=mode]:checked').value;
     S.level = Number(document.querySelector('input[name=level]:checked').value);
+    S.showIdeal = $('show-ideal').checked;
     S.scores = [0, 0];
     S.gameOver = false;
     S.pos = randomPlacement();
@@ -261,6 +262,9 @@
       html = `<div class="msg ${S.result.success ? 'ok' : 'bad'}">${S.result.text}</div>` +
         `<div class="small">Mínimo real: ${S.optimal}</div>`;
       if (S.gameOver) html += `<div class="msg win">🏆 ¡Gana ${playerName(S.result.winner)}!</div>`;
+    }
+    if (S.showIdeal && S.phase !== 'result') {
+      html += `<div class="ideal">Movimientos ideales: <b>${S.optimal}</b></div>`;
     }
     $('status').innerHTML = html;
   }
