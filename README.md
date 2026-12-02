@@ -8,3 +8,8 @@ No build step: open `index.html` or serve the folder (`python3 -m http.server`).
 - Tests: `node --test test/logic.test.js`
 
 The 60 physical cards are not reproduced: challenges are generated randomly and solved to know the true minimum.
+
+## Credits
+
+- Game design: The Royal Study by Stan van Rooijen (Philos). This is an unofficial fan implementation.
+- Pieces: [Chessnut](https://github.com/LexLuengas/chessnut-pieces) by Alexis Luengas, Apache License 2.0 (`assets/pieces/chessnut/`).

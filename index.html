@@ -4,55 +4,104 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>The Royal Study</title>
+  <meta name="description" content="Rompecabezas de ajedrez en un tablero de 3×3: llevá las piezas a la posición de la carta en la menor cantidad de movimientos.">
+  <link rel="icon" href="assets/pieces/chessnut/K.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="app">
-    <section id="menu" class="screen">
-      <h1 class="logo">The Royal Study</h1>
-      <p class="tagline">Rompecabezas de ajedrez en un tablero de 3×3. Llevá las piezas a la posición de la carta en la menor cantidad de movimientos.</p>
-
-      <fieldset>
-        <legend>Nivel</legend>
-        <label class="choice"><input type="radio" name="level" value="1" checked> <span><b>Nivel 1</b> · movimientos de ajedrez</span></label>
-        <label class="choice"><input type="radio" name="level" value="2"> <span><b>Nivel 2</b> · además podés girar la carta (90° = 1 mov.)</span></label>
-        <label class="choice"><input type="radio" name="level" value="3"> <span><b>Nivel 3</b> · además podés espejar la carta (1 mov.)</span></label>
-      </fieldset>
-
-      <label class="choice"><input type="checkbox" id="show-ideal" checked> <span><b>Mostrar movimientos ideales</b> · desactivalo si querés estimar vos primero</span></label>
-
-      <button id="start" class="primary">Jugar</button>
-
-      <details class="rules">
-        <summary>Reglas</summary>
-        <ul>
-          <li>Cinco piezas: rey, dama, torre, alfil y caballo. Se mueven como en ajedrez, solo a casillas libres y sin saltar piezas (salvo el caballo).</li>
-          <li>El alfil se queda siempre en casillas oscuras. El caballo nunca puede estar en el centro.</li>
-          <li>Cada carta muestra la posición objetivo. Las piezas arrancan donde quedaron en la carta anterior. Intentá igualar el mínimo posible: pista y deshacer no cuentan como movimientos.</li>
-          <li><b>Nivel 2:</b> durante la ejecución podés girar la carta 90° (cuesta 1 movimiento; 180° cuesta 2). <b>Nivel 3:</b> también espejarla (1 movimiento cada vez).</li>
-        </ul>
-        <p class="credit">Basado en el juego de mesa The Royal Study (Philos), diseño de Stan van Rooijen. Las cartas de esta versión se generan al azar y se resuelven con un solver para conocer el mínimo exacto.</p>
-      </details>
-    </section>
-
-    <section id="game" class="screen" hidden>
-      <div class="table">
-        <div class="boards">
-          <div class="card-box">
-            <div class="label">Carta objetivo</div>
-            <div id="card" class="grid mini"></div>
-          </div>
-          <div class="board-box">
-            <div class="label">Tablero</div>
-            <div id="board" class="grid"></div>
-          </div>
-        </div>
-        <div id="status" class="status" role="status"></div>
-        <div id="actions" class="actions"></div>
+  <div id="shell">
+    <aside id="sidebar">
+      <div class="brand">
+        <img src="assets/pieces/chessnut/K.svg" alt="" width="34" height="34">
+        <div class="brand-name">Royal<br>Study</div>
       </div>
-      <button id="to-menu" class="link">← Menú</button>
-    </section>
-  </main>
+
+      <nav class="nav">
+        <a class="nav-item active" href="#" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg> Jugar
+        </a>
+        <button class="nav-item" id="open-rules" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg> Reglas
+        </button>
+      </nav>
+
+      <div class="side-block">
+        <div class="side-title">Nivel</div>
+        <div class="levels" id="levels" role="radiogroup" aria-label="Nivel">
+          <button class="level" type="button" role="radio" data-level="1"><b>1</b><span>Ajedrez</span></button>
+          <button class="level" type="button" role="radio" data-level="2"><b>2</b><span>Girar carta</span></button>
+          <button class="level" type="button" role="radio" data-level="3"><b>3</b><span>Espejar carta</span></button>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="show-ideal" checked>
+          <span>Mostrar movimientos ideales</span>
+        </label>
+      </div>
+
+      <div class="streak" id="streak"></div>
+    </aside>
+
+    <main id="main">
+      <section id="board-col">
+        <div class="board-head">
+          <div>
+            <h1 id="title">Desafío 1</h1>
+            <p>Llevá las piezas a la posición de la carta</p>
+          </div>
+          <div class="pill" id="level-pill">Nivel 1</div>
+        </div>
+
+        <div id="board" class="board" aria-label="Tablero"></div>
+
+        <div id="banner" class="banner" role="status" hidden></div>
+        <div id="actions" class="actions"></div>
+      </section>
+
+      <aside id="side-panel">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Carta objetivo</h2>
+            <span class="in-place" id="in-place"></span>
+          </div>
+          <div id="card" class="board mini" aria-label="Carta objetivo"></div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="panel" id="tools" hidden>
+          <div class="panel-head">
+            <h2 id="tools-title">Carta</h2>
+            <span class="muted">Cuesta 1 movimiento</span>
+          </div>
+          <div class="tool-row" id="tool-row"></div>
+        </div>
+
+        <div class="panel list-panel">
+          <div class="list-head">Movimientos</div>
+          <ol id="moves" class="moves"></ol>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <dialog id="rules">
+    <form method="dialog" class="rules-box">
+      <h2>Reglas</h2>
+      <ul>
+        <li>Cinco piezas: rey, dama, torre, alfil y caballo. Se mueven como en ajedrez, solo a casillas libres y sin saltar piezas (salvo el caballo).</li>
+        <li>El alfil se queda siempre en casillas oscuras. El caballo nunca puede estar en el centro.</li>
+        <li>Cada carta muestra la posición objetivo. Las piezas arrancan donde quedaron en la carta anterior.</li>
+        <li>Intentá igualar el mínimo posible de movimientos. Pista y deshacer no cuentan como movimientos.</li>
+        <li><b>Nivel 2:</b> podés girar la carta 90° (cuesta 1 movimiento; 180° cuesta 2). <b>Nivel 3:</b> también espejarla (1 movimiento cada vez).</li>
+      </ul>
+      <p class="credit">Basado en el juego de mesa The Royal Study (Philos), diseño de Stan van Rooijen. Las cartas de esta versión se generan al azar y un solver calcula el mínimo exacto.</p>
+      <p class="credit">Piezas: <a href="https://github.com/LexLuengas/chessnut-pieces" target="_blank" rel="noopener">Chessnut</a> por Alexis Luengas, licencia Apache 2.0.</p>
+      <button class="primary-btn" value="close">Cerrar</button>
+    </form>
+  </dialog>
 
   <script src="logic.js"></script>
   <script src="app.js"></script>

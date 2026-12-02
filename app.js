@@ -3,53 +3,74 @@
   'use strict';
   const { TRANSFORMS, APPLY, LEVEL_OPS, legalMoves, solve, randomPlacement, makeChallenge } = RS;
 
-  const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞' };
-  const NAME = { K: 'Rey', Q: 'Dama', R: 'Torre', B: 'Alfil', N: 'Caballo' };
   const PIECES = RS.PIECES;
-  const OP_LABEL = {
-    cw: '↻ Girar 90°',
-    ccw: '↺ Girar 90°',
-    flipH: '⇋ Espejo horizontal',
-    flipV: '⇅ Espejo vertical',
+  const NAME = { K: 'Rey', Q: 'Dama', R: 'Torre', B: 'Alfil', N: 'Caballo' };
+  const IMG = (k) => `assets/pieces/chessnut/${k}.svg`;
+  const FILES = ['a', 'b', 'c'];
+  const sqName = (s) => FILES[s % 3] + (3 - Math.floor(s / 3));
+
+  const ICONS = {
+    hint: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+    undo: '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    retry: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
+    skip: '<path d="M5 5l7 7-7 7M13 5l7 7-7 7"/>',
+    cw: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
+    ccw: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
+    flipH: '<path d="M12 3v18M8 7L3 12l5 5V7zM16 7l5 5-5 5V7z"/>',
+    flipV: '<path d="M3 12h18M7 8l5-5 5 5H7zM7 16l5 5 5-5H7z"/>',
   };
+  const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+  const OP_LABEL = { cw: '90° horario', ccw: '90° antihorario', flipH: 'Espejo horizontal', flipV: 'Espejo vertical' };
+  const LEVEL_NAME = { 1: 'Ajedrez', 2: 'Girar carta', 3: 'Espejar carta' };
 
   const $ = (id) => document.getElementById(id);
   const isDark = RS.isDark;
 
   /* ---------- State ---------- */
   const S = {
-    level: 1, showIdeal: true,
+    level: 1, showIdeal: true, n: 0,
     pos: [], target: [], optimal: 0, transform: 0,
-    solved: false, moves: 0, selected: null, hint: null, history: [], hints: 0,
-    stats: { solved: 0, perfect: 0 },
+    solved: false, selected: null, hint: null, hints: 0,
+    history: [], // { pos, transform, entry }  (state *before* each action)
+    stats: { solved: 0, perfect: 0, streak: 0, best: 0 },
   };
 
+  const moves = () => S.history.length;
   const displayTarget = () => S.target.map((s) => TRANSFORMS[S.transform][s]);
   const isSolved = () => { const t = displayTarget(); return S.pos.every((s, i) => s === t[i]); };
 
-  /* ---------- Flow ---------- */
-  function startGame() {
-    S.level = Number(document.querySelector('input[name=level]:checked').value);
-    S.showIdeal = $('show-ideal').checked;
-    S.stats = { solved: 0, perfect: 0 };
-    S.pos = randomPlacement();
-    newChallenge();
-    $('menu').hidden = true;
-    $('game').hidden = false;
-    render();
-  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('royal-study'));
+    if (saved) {
+      if ([1, 2, 3].includes(saved.level)) S.level = saved.level;
+      if (typeof saved.showIdeal === 'boolean') S.showIdeal = saved.showIdeal;
+      if (saved.stats) Object.assign(S.stats, saved.stats);
+    }
+  } catch (e) { /* no storage: fine */ }
+  const persist = () => {
+    try { localStorage.setItem('royal-study', JSON.stringify({ level: S.level, showIdeal: S.showIdeal, stats: S.stats })); } catch (e) { /* ignore */ }
+  };
 
+  /* ---------- Flow ---------- */
   function newChallenge() {
     const c = makeChallenge(S.pos, S.level);
     S.target = c.target;
     S.optimal = c.dist;
     S.transform = 0;
-    S.moves = 0;
     S.selected = null;
     S.hint = null;
     S.hints = 0;
     S.history = [];
     S.solved = false;
+    S.n++;
+  }
+
+  function setLevel(level) {
+    if (level === S.level) return;
+    S.level = level;
+    persist();
+    newChallenge();
+    render();
   }
 
   function afterAction() {
@@ -58,43 +79,52 @@
     if (isSolved()) {
       S.solved = true;
       S.stats.solved++;
-      if (S.moves === S.optimal) S.stats.perfect++;
+      if (moves() === S.optimal) {
+        S.stats.perfect++;
+        S.stats.streak++;
+        S.stats.best = Math.max(S.stats.best, S.stats.streak);
+      } else {
+        S.stats.streak = 0;
+      }
+      persist();
     }
     render();
   }
 
-  function snapshot() { S.history.push({ pos: S.pos.slice(), transform: S.transform, moves: S.moves }); }
-
   function doMove(piece, to) {
-    snapshot();
+    S.history.push({ pos: S.pos.slice(), transform: S.transform, entry: { kind: 'move', piece, from: S.pos[piece], to } });
     S.pos[piece] = to;
-    S.moves++;
     afterAction();
   }
 
   function doOp(op) {
     if (S.solved) return;
-    snapshot();
+    S.history.push({ pos: S.pos.slice(), transform: S.transform, entry: { kind: 'op', op } });
     S.transform = APPLY[S.transform][op];
-    S.moves++;
     afterAction();
   }
 
   function undo() {
+    if (S.solved) return;
     const h = S.history.pop();
-    if (!h || S.solved) return;
-    S.pos = h.pos; S.transform = h.transform; S.moves = h.moves;
+    if (!h) return;
+    S.pos = h.pos; S.transform = h.transform;
     S.selected = null; S.hint = null;
     render();
   }
 
   function restartChallenge() {
-    // Back to the position this card started from (replay the same card).
-    if (!S.history.length) return;
+    if (S.solved || !S.history.length) return;
     const first = S.history[0];
-    S.pos = first.pos; S.transform = first.transform; S.moves = first.moves;
+    S.pos = first.pos; S.transform = first.transform;
     S.history = [];
     S.selected = null; S.hint = null;
+    render();
+  }
+
+  function skipChallenge() {
+    if (!S.solved && S.stats.streak) { S.stats.streak = 0; persist(); }
+    newChallenge();
     render();
   }
 
@@ -117,93 +147,132 @@
   }
 
   /* ---------- Rendering ---------- */
-  function gridHTML(cells) {
-    let html = '';
-    for (let sq = 0; sq < 9; sq++) html += cells(sq);
-    return html;
+  function pieceImg(piece) {
+    return `<img src="${IMG(PIECES[piece])}" alt="${NAME[PIECES[piece]]}" draggable="false">`;
   }
 
   function renderBoard() {
     const dests = !S.solved && S.selected !== null ? legalMoves(S.pos, S.selected) : [];
-    const hintTo = S.hint && S.hint.type === 'move' ? S.hint.to : null;
-    const hintPiece = S.hint && S.hint.type === 'move' ? S.hint.piece : null;
-    $('board').innerHTML = gridHTML((sq) => {
+    const last = S.history.length ? S.history[S.history.length - 1].entry : null;
+    const lastSq = last && last.kind === 'move' ? [last.from, last.to] : [];
+    const hint = S.hint && S.hint.type === 'move' ? S.hint : null;
+    let html = '';
+    for (let sq = 0; sq < 9; sq++) {
       const piece = S.pos.indexOf(sq);
       const cls = ['sq', isDark(sq) ? 'dark' : 'light'];
-      if (dests.includes(sq)) cls.push('dest');
+      if (lastSq.includes(sq)) cls.push('last');
       if (piece >= 0 && piece === S.selected) cls.push('selected');
-      if (sq === hintTo) cls.push('hint-to');
-      if (piece >= 0 && piece === hintPiece) cls.push('hint-from');
-      const label = piece >= 0 ? NAME[PIECES[piece]] : '';
-      return `<button class="${cls.join(' ')}" data-sq="${sq}" aria-label="${label}">` +
-        (piece >= 0 ? `<span class="piece">${GLYPH[PIECES[piece]]}︎</span>` : '') + '</button>';
-    });
+      if (hint && (S.pos[hint.piece] === sq)) cls.push('hint-from');
+      if (hint && hint.to === sq) cls.push('hint-to');
+      const label = `${sqName(sq)}${piece >= 0 ? ', ' + NAME[PIECES[piece]] : ', vacía'}`;
+      html += `<button class="${cls.join(' ')}" data-sq="${sq}" aria-label="${label}">` +
+        (sq % 3 === 0 ? `<span class="coord rank">${3 - Math.floor(sq / 3)}</span>` : '') +
+        (sq >= 6 ? `<span class="coord file">${FILES[sq % 3]}</span>` : '') +
+        (dests.includes(sq) ? '<span class="dot"></span>' : '') +
+        (piece >= 0 ? pieceImg(piece) : '') + '</button>';
+    }
+    $('board').innerHTML = html;
   }
 
   function renderCard() {
     const t = displayTarget();
-    $('card').innerHTML = gridHTML((sq) => {
+    let ok = 0;
+    let html = '';
+    for (let sq = 0; sq < 9; sq++) {
       const piece = t.indexOf(sq);
-      const ok = piece >= 0 && S.pos[piece] === sq;
-      return `<div class="sq ${isDark(sq) ? 'dark' : 'light'}${ok ? ' ok' : ''}">` +
-        (piece >= 0 ? `<span class="piece">${GLYPH[PIECES[piece]]}︎</span>` : '') + '</div>';
-    });
+      const inPlace = piece >= 0 && S.pos[piece] === sq;
+      if (inPlace) ok++;
+      html += `<div class="sq ${isDark(sq) ? 'dark' : 'light'}${inPlace ? ' ok' : ''}">${piece >= 0 ? pieceImg(piece) : ''}</div>`;
+    }
+    $('card').innerHTML = html;
+    $('in-place').textContent = `${ok} de 5 en su lugar`;
   }
 
-  function renderStatus() {
-    let html = `<div>Movimientos: <b>${S.moves}</b></div>`;
-    if (S.showIdeal && !S.solved) html += `<div class="ideal">Movimientos ideales: <b>${S.optimal}</b></div>`;
-    if (S.solved) {
-      const perfect = S.moves === S.optimal;
-      html += `<div class="msg ${perfect ? 'win' : 'ok'}">${perfect
-        ? `🏆 ¡Perfecto! ${S.moves} movimientos, el mínimo posible.`
-        : `Resuelta en ${S.moves}. El mínimo posible era ${S.optimal}.`}</div>`;
+  function renderHeader() {
+    $('title').textContent = `Desafío ${S.n}`;
+    $('level-pill').textContent = `Nivel ${S.level}`;
+    document.querySelectorAll('.level').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.level) === S.level)));
+    $('show-ideal').checked = S.showIdeal;
+    $('streak').innerHTML =
+      `<div class="k">Racha perfecta</div><div class="v">${S.stats.streak} <small>seguidas</small></div>` +
+      `<div class="s">Mejor: ${S.stats.best} · Resueltas: ${S.stats.solved} · Perfectas: ${S.stats.perfect}</div>`;
+  }
+
+  function renderStats() {
+    $('stats').innerHTML =
+      `<div class="stat"><div class="k">Movimientos</div><div class="v">${moves()}</div></div>` +
+      `<div class="stat ideal"><div class="k">Ideal</div><div class="v">${S.showIdeal || S.solved ? S.optimal : '?'}</div></div>` +
+      `<div class="stat"><div class="k">Pistas</div><div class="v">${S.hints}</div></div>`;
+  }
+
+  function renderTools() {
+    const ops = LEVEL_OPS[S.level];
+    $('tools').hidden = !ops.length;
+    if (!ops.length) return;
+    $('tools-title').textContent = S.level === 2 ? 'Girar la carta' : 'Girar y espejar la carta';
+    $('tool-row').innerHTML = ops.map((op) =>
+      `<button class="btn${S.hint && S.hint.type === 'op' && S.hint.op === op ? ' hinted' : ''}" data-op="${op}" ${S.solved ? 'disabled' : ''}>${svg(op)}${OP_LABEL[op]}</button>`).join('');
+  }
+
+  function renderMoves() {
+    if (!S.history.length) {
+      $('moves').innerHTML = '<li class="empty">Todavía no hiciste ningún movimiento.</li>';
+      return;
     }
-    html += `<div class="small">Resueltas: ${S.stats.solved} · Perfectas: ${S.stats.perfect}</div>`;
-    $('status').innerHTML = html;
+    $('moves').innerHTML = S.history.map((h, i) => {
+      const e = h.entry;
+      const cur = i === S.history.length - 1 ? ' class="current"' : '';
+      const body = e.kind === 'move'
+        ? `<img src="${IMG(PIECES[e.piece])}" alt=""><span>${NAME[PIECES[e.piece]]} ${sqName(e.from)} → ${sqName(e.to)}</span>`
+        : `${svg(e.op)}<span>Carta: ${OP_LABEL[e.op]}</span>`;
+      return `<li${cur}><span class="n">${i + 1}</span>${body}</li>`;
+    }).join('');
+    const list = $('moves');
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function renderBanner() {
+    const b = $('banner');
+    b.hidden = !S.solved;
+    if (!S.solved) return;
+    const perfect = moves() === S.optimal;
+    b.className = 'banner' + (perfect ? ' perfect' : '');
+    b.innerHTML = perfect
+      ? `<span class="big">¡Perfecto!</span><small>${moves()} movimientos, el mínimo posible.</small>`
+      : `<span class="big">Resuelta en ${moves()}</span><small>El mínimo posible era ${S.optimal}.</small>`;
   }
 
   function renderActions() {
-    let html = '';
-    if (!S.solved) {
-      if (S.level >= 2) {
-        html += LEVEL_OPS[S.level].map((op) => `<button data-op="${op}">${OP_LABEL[op]}</button>`).join('');
-      }
-      html += `<button data-undo="1" ${S.history.length ? '' : 'disabled'}>Deshacer</button>`;
-      html += `<button data-restart="1" ${S.history.length ? '' : 'disabled'}>Reintentar</button>`;
-      html += `<button data-hint="1">Pista${S.hints ? ` (${S.hints})` : ''}</button>`;
-      html += `<button data-next="1">Saltar carta</button>`;
-      if (S.hint && S.hint.type === 'op') html += `<div class="small">Pista: ${OP_LABEL[S.hint.op]}</div>`;
-    } else {
-      html = `<button class="primary" data-next="1">Siguiente carta</button>`;
+    if (S.solved) {
+      $('actions').innerHTML = `<button class="btn primary big" data-next="1">Siguiente carta ${svg('skip')}</button>`;
+      return;
     }
-    $('actions').innerHTML = html;
-    if (S.hint && S.hint.type === 'op') {
-      const b = $('actions').querySelector(`[data-op="${S.hint.op}"]`);
-      if (b) b.classList.add('hinted');
-    }
+    const has = S.history.length > 0;
+    $('actions').innerHTML =
+      `<button class="btn primary" data-hint="1">${svg('hint')}Pista</button>` +
+      `<button class="btn" data-undo="1" ${has ? '' : 'disabled'}>${svg('undo')}Deshacer</button>` +
+      `<button class="btn" data-restart="1" ${has ? '' : 'disabled'}>${svg('retry')}Reintentar</button>` +
+      `<button class="btn" data-next="1">${svg('skip')}Saltar</button>`;
   }
 
   function render() {
-    renderCard();
+    renderHeader();
     renderBoard();
-    renderStatus();
+    renderCard();
+    renderStats();
+    renderTools();
+    renderMoves();
+    renderBanner();
     renderActions();
   }
 
   /* ---------- Events ---------- */
-  $('start').addEventListener('click', startGame);
-  $('to-menu').addEventListener('click', () => {
-    $('game').hidden = true;
-    $('menu').hidden = false;
-  });
-
   $('board').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sq]');
     if (b) onSquare(Number(b.dataset.sq));
   });
 
-  $('game').addEventListener('click', (e) => {
+  document.addEventListener('click', (e) => {
     const t = e.target.closest('button');
     if (!t) return;
     const d = t.dataset;
@@ -211,6 +280,21 @@
     else if (d.undo) undo();
     else if (d.hint) showHint();
     else if (d.restart) restartChallenge();
-    else if (d.next) { newChallenge(); render(); }
+    else if (d.next) skipChallenge();
+    else if (d.level) setLevel(Number(d.level));
   });
+
+  $('show-ideal').addEventListener('change', (e) => { S.showIdeal = e.target.checked; persist(); render(); });
+  $('open-rules').addEventListener('click', () => $('rules').showModal());
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('dialog') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'z' || e.key === 'Z') undo();
+    else if (e.key === 'h' || e.key === 'H') showHint();
+    else if (e.key === 'Escape') { S.selected = null; render(); }
+  });
+
+  S.pos = randomPlacement();
+  newChallenge();
+  render();
 })();

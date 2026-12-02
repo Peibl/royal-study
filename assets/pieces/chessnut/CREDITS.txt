@@ -1,0 +1,5 @@
+Chessnut piece set
+Author: Alexis Luengas (Copyright 2015)
+Source: https://github.com/LexLuengas/chessnut-pieces
+License: Apache License 2.0 (see LICENSE.txt)
+Changes: only the white pieces were used, renamed to K/Q/R/B/N.svg.
