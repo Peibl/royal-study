@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Royal Study</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <section id="menu" class="screen">
+      <h1 class="logo">The Royal Study</h1>
+      <p class="tagline">Rompecabezas de ajedrez en un tablero de 3×3. Estimá el mínimo de movimientos… y cumplí.</p>
+
+      <fieldset>
+        <legend>Modo</legend>
+        <label class="choice"><input type="radio" name="mode" value="duel" checked> <span><b>Duelo</b> · 2 jugadores en el mismo dispositivo</span></label>
+        <label class="choice"><input type="radio" name="mode" value="solo"> <span><b>Solo / cooperativo</b> · resolvé desafíos con pistas</span></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Nivel</legend>
+        <label class="choice"><input type="radio" name="level" value="1" checked> <span><b>Nivel 1</b> · movimientos de ajedrez</span></label>
+        <label class="choice"><input type="radio" name="level" value="2"> <span><b>Nivel 2</b> · además podés girar la carta (90° = 1 mov.)</span></label>
+        <label class="choice"><input type="radio" name="level" value="3"> <span><b>Nivel 3</b> · además podés espejar la carta (1 mov.)</span></label>
+      </fieldset>
+
+      <button id="start" class="primary">Jugar</button>
+
+      <details class="rules">
+        <summary>Reglas</summary>
+        <ul>
+          <li>Cinco piezas: rey, dama, torre, alfil y caballo. Se mueven como en ajedrez, solo a casillas libres y sin saltar piezas (salvo el caballo).</li>
+          <li>El alfil se queda siempre en casillas oscuras. El caballo nunca puede estar en el centro.</li>
+          <li>Cada carta muestra la posición objetivo. Las piezas arrancan donde quedaron en la ronda anterior.</li>
+          <li><b>Duelo:</b> un jugador declara cuántos movimientos mínimos hacen falta y se da vuelta el reloj de arena. El rival puede retarlo a resolverla en menos. Si nadie reta, juega quien declaró y tiene que cumplir en esa cantidad. Si reta, juega el rival y tiene que resolverla en <i>menos</i>. Quien cumple suma un punto; si no, el punto es del otro.</li>
+          <li>El primero en llegar a <b>6 puntos</b> gana.</li>
+          <li><b>Nivel 2:</b> durante la ejecución podés girar la carta 90° (cuesta 1 movimiento; 180° cuesta 2). <b>Nivel 3:</b> también espejarla (1 movimiento cada vez).</li>
+        </ul>
+        <p class="credit">Basado en el juego de mesa The Royal Study (Philos), diseño de Stan van Rooijen. Las cartas de esta versión se generan al azar y se resuelven con un solver para conocer el mínimo exacto.</p>
+      </details>
+    </section>
+
+    <section id="game" class="screen" hidden>
+      <div id="panel-1" class="panel flipped"></div>
+      <div class="table">
+        <div class="boards">
+          <div class="card-box">
+            <div class="label">Carta objetivo</div>
+            <div id="card" class="grid mini"></div>
+          </div>
+          <div class="board-box">
+            <div class="label">Tablero</div>
+            <div id="board" class="grid"></div>
+          </div>
+        </div>
+        <div id="status" class="status" role="status"></div>
+        <div id="actions" class="actions"></div>
+      </div>
+      <div id="panel-0" class="panel"></div>
+      <button id="to-menu" class="link">← Menú</button>
+    </section>
+  </main>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
