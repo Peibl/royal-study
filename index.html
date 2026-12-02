@@ -10,13 +10,7 @@
   <main id="app">
     <section id="menu" class="screen">
       <h1 class="logo">The Royal Study</h1>
-      <p class="tagline">Rompecabezas de ajedrez en un tablero de 3×3. Estimá el mínimo de movimientos… y cumplí.</p>
-
-      <fieldset>
-        <legend>Modo</legend>
-        <label class="choice"><input type="radio" name="mode" value="duel" checked> <span><b>Duelo</b> · 2 jugadores en el mismo dispositivo</span></label>
-        <label class="choice"><input type="radio" name="mode" value="solo"> <span><b>Solo / cooperativo</b> · resolvé desafíos con pistas</span></label>
-      </fieldset>
+      <p class="tagline">Rompecabezas de ajedrez en un tablero de 3×3. Llevá las piezas a la posición de la carta en la menor cantidad de movimientos.</p>
 
       <fieldset>
         <legend>Nivel</legend>
@@ -25,7 +19,7 @@
         <label class="choice"><input type="radio" name="level" value="3"> <span><b>Nivel 3</b> · además podés espejar la carta (1 mov.)</span></label>
       </fieldset>
 
-      <label class="choice"><input type="checkbox" id="show-ideal" checked> <span><b>Mostrar movimientos ideales</b> · en Duelo desactivalo, si no se pierde la gracia de estimar</span></label>
+      <label class="choice"><input type="checkbox" id="show-ideal" checked> <span><b>Mostrar movimientos ideales</b> · desactivalo si querés estimar vos primero</span></label>
 
       <button id="start" class="primary">Jugar</button>
 
@@ -34,9 +28,7 @@
         <ul>
           <li>Cinco piezas: rey, dama, torre, alfil y caballo. Se mueven como en ajedrez, solo a casillas libres y sin saltar piezas (salvo el caballo).</li>
           <li>El alfil se queda siempre en casillas oscuras. El caballo nunca puede estar en el centro.</li>
-          <li>Cada carta muestra la posición objetivo. Las piezas arrancan donde quedaron en la ronda anterior.</li>
-          <li><b>Duelo:</b> un jugador declara cuántos movimientos mínimos hacen falta y se da vuelta el reloj de arena. El rival puede retarlo a resolverla en menos. Si nadie reta, juega quien declaró y tiene que cumplir en esa cantidad. Si reta, juega el rival y tiene que resolverla en <i>menos</i>. Quien cumple suma un punto; si no, el punto es del otro.</li>
-          <li>El primero en llegar a <b>6 puntos</b> gana.</li>
+          <li>Cada carta muestra la posición objetivo. Las piezas arrancan donde quedaron en la carta anterior. Intentá igualar el mínimo posible: pista y deshacer no cuentan como movimientos.</li>
           <li><b>Nivel 2:</b> durante la ejecución podés girar la carta 90° (cuesta 1 movimiento; 180° cuesta 2). <b>Nivel 3:</b> también espejarla (1 movimiento cada vez).</li>
         </ul>
         <p class="credit">Basado en el juego de mesa The Royal Study (Philos), diseño de Stan van Rooijen. Las cartas de esta versión se generan al azar y se resuelven con un solver para conocer el mínimo exacto.</p>
@@ -44,7 +36,6 @@
     </section>
 
     <section id="game" class="screen" hidden>
-      <div id="panel-1" class="panel flipped"></div>
       <div class="table">
         <div class="boards">
           <div class="card-box">
@@ -59,7 +50,6 @@
         <div id="status" class="status" role="status"></div>
         <div id="actions" class="actions"></div>
       </div>
-      <div id="panel-0" class="panel"></div>
       <button id="to-menu" class="link">← Menú</button>
     </section>
   </main>

@@ -115,30 +115,8 @@ button.link { background: none; border: none; color: var(--muted); padding: 8px 
 .msg.bad { color: var(--bad); }
 .msg.win { color: var(--gold-2); font-size: 1.3rem; }
 
-.sand-track { width: min(80vw, 320px); height: 10px; background: #2c2640; border-radius: 6px; overflow: hidden; }
-.sand { height: 100%; width: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-2)); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .actions .hinted { border-color: #6fb3ff; box-shadow: 0 0 0 2px #6fb3ff; }
 
-.panel {
-  background: var(--bg-2);
-  border: 1px solid #3a3350;
-  border-radius: var(--radius);
-  padding: 12px;
-  display: flex; flex-direction: column; gap: 10px; align-items: center;
-}
-.panel:empty { display: none; }
-.panel.flipped { transform: rotate(180deg); }
-.score { display: flex; align-items: baseline; gap: 8px; }
-.score span { color: var(--gold); font-variant: small-caps; letter-spacing: .06em; }
-.score b { font-size: 1.8rem; }
-.score small { color: var(--muted); }
-.hint-text { margin: 0; text-align: center; color: var(--muted); }
-.hint-text b { color: var(--ink); }
-.numpad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; max-width: 360px; }
-.numpad button { padding: 8px 0; font-size: 1.1rem; }
 
-@media (max-width: 420px) {
-  .numpad { grid-template-columns: repeat(4, 1fr); }
-}
