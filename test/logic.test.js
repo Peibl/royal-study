@@ -79,3 +79,16 @@ test('higher levels never need more moves than level 1', () => {
 test('transform group has 8 elements', () => {
   assert.equal(RS.TRANSFORMS.length, 8);
 });
+
+test('daily challenge is deterministic per date and level, and solvable', () => {
+  for (const level of [1, 2, 3]) {
+    const a = RS.dailyChallenge('2026-12-04', level);
+    const b = RS.dailyChallenge('2026-12-04', level);
+    assert.deepEqual(a, b);
+    assert.equal(RS.solve(a.pos, a.target, level).dist, a.dist);
+    assert.ok(a.dist >= 2);
+  }
+  const days = new Set();
+  for (let d = 1; d <= 20; d++) days.add(JSON.stringify(RS.dailyChallenge(`2026-12-${String(d).padStart(2, '0')}`, 1)));
+  assert.ok(days.size > 10, 'different days give different challenges');
+});

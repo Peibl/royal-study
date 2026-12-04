@@ -173,9 +173,36 @@
     return best;
   }
 
+  /* ---------- Daily challenge ---------- */
+
+  /** Small seeded PRNG (mulberry32) so the same date gives the same challenge. */
+  function seededRng(seedStr) {
+    let h = 1779033703 ^ seedStr.length;
+    for (let i = 0; i < seedStr.length; i++) {
+      h = Math.imul(h ^ seedStr.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    let a = h >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** Same start position and card for everyone on a given date ("YYYY-MM-DD") and level. */
+  function dailyChallenge(dateStr, level) {
+    const rng = seededRng(`royal-study:${dateStr}:${level}`);
+    const pos = randomPlacement(rng);
+    const c = makeChallenge(pos, level, { minDist: 4, maxDist: 8, rng });
+    return { pos, target: c.target, dist: c.dist };
+  }
+
   const api = {
     PIECES, isDark, TRANSFORMS, APPLY, OPS, OP_NAMES, LEVEL_OPS,
-    legalMoves, solve, randomPlacement, makeChallenge,
+    legalMoves, solve, randomPlacement, makeChallenge, seededRng, dailyChallenge,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RS = api;

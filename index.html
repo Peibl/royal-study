@@ -20,9 +20,12 @@
       </div>
 
       <nav class="nav">
-        <a class="nav-item active" href="#" aria-current="page">
+        <button class="nav-item active" type="button" data-mode="free" aria-current="page">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg> Jugar
-        </a>
+        </button>
+        <button class="nav-item" type="button" data-mode="daily">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> Desafío del día
+        </button>
         <button class="nav-item" id="open-rules" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg> Reglas
         </button>

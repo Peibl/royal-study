@@ -1,7 +1,7 @@
 /* The Royal Study — solo UI and game flow. Depends on logic.js (global RS). */
 (function () {
   'use strict';
-  const { TRANSFORMS, APPLY, LEVEL_OPS, legalMoves, solve, randomPlacement, makeChallenge } = RS;
+  const { TRANSFORMS, APPLY, LEVEL_OPS, legalMoves, solve, randomPlacement, makeChallenge, dailyChallenge } = RS;
 
   const PIECES = RS.PIECES;
   const NAME = { K: 'Rey', Q: 'Dama', R: 'Torre', B: 'Alfil', N: 'Caballo' };
@@ -28,6 +28,8 @@
 
   /* ---------- State ---------- */
   const S = {
+    mode: 'free', // 'free' | 'daily'
+    daily: {},    // { 'YYYY-MM-DD': { '1': { moves, optimal, hints } } }
     level: 1, showIdeal: true, n: 0,
     pos: [], target: [], optimal: 0, transform: 0,
     solved: false, selected: null, hint: null, hints: 0,
@@ -45,11 +47,29 @@
       if ([1, 2, 3].includes(saved.level)) S.level = saved.level;
       if (typeof saved.showIdeal === 'boolean') S.showIdeal = saved.showIdeal;
       if (saved.stats) Object.assign(S.stats, saved.stats);
+      if (saved.daily && typeof saved.daily === 'object') S.daily = saved.daily;
     }
   } catch (e) { /* no storage: fine */ }
   const persist = () => {
-    try { localStorage.setItem('royal-study', JSON.stringify({ level: S.level, showIdeal: S.showIdeal, stats: S.stats })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('royal-study', JSON.stringify({ level: S.level, showIdeal: S.showIdeal, stats: S.stats, daily: S.daily })); } catch (e) { /* ignore */ }
   };
+
+  /* ---------- Daily helpers ---------- */
+  const pad = (n) => String(n).padStart(2, '0');
+  const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const todayKey = () => dateKey(new Date());
+  const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const prettyDate = (key) => { const [, m, d] = key.split('-').map(Number); return `${d} ${MONTHS[m - 1]}`; };
+  const dailyRecord = (key = S.dayKey, level = S.level) => (S.daily[key] || {})[level] || null;
+
+  /** Consecutive days (ending today, or yesterday if today is still pending) with at least one daily solved. */
+  function dailyStreak() {
+    const d = new Date();
+    if (!S.daily[dateKey(d)]) d.setDate(d.getDate() - 1);
+    let n = 0;
+    while (S.daily[dateKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
 
   /* ---------- Flow ---------- */
   function newChallenge() {
@@ -65,18 +85,50 @@
     S.n++;
   }
 
+  function startDaily() {
+    S.mode = 'daily';
+    S.dayKey = todayKey();
+    const c = dailyChallenge(S.dayKey, S.level);
+    S.pos = c.pos.slice();
+    S.target = c.target;
+    S.optimal = c.dist;
+    S.transform = 0;
+    S.selected = null; S.hint = null; S.hints = 0;
+    S.history = [];
+    S.solved = false;
+  }
+
+  function startFree() {
+    S.mode = 'free';
+    S.pos = randomPlacement();
+    newChallenge();
+  }
+
+  function setMode(mode) {
+    if (mode === S.mode) return;
+    if (mode === 'daily') startDaily(); else startFree();
+    render();
+  }
+
   function setLevel(level) {
     if (level === S.level) return;
     S.level = level;
     persist();
-    newChallenge();
+    if (S.mode === 'daily') startDaily(); else newChallenge();
     render();
   }
 
   function afterAction() {
     S.selected = null;
     S.hint = null;
-    if (isSolved()) {
+    if (isSolved() && S.mode === 'daily') {
+      S.solved = true;
+      const prev = dailyRecord();
+      if (!prev || moves() < prev.moves) {
+        (S.daily[S.dayKey] = S.daily[S.dayKey] || {})[S.level] = { moves: moves(), optimal: S.optimal, hints: S.hints };
+      }
+      persist();
+    } else if (isSolved()) {
       S.solved = true;
       S.stats.solved++;
       if (moves() === S.optimal) {
@@ -123,6 +175,7 @@
   }
 
   function skipChallenge() {
+    if (S.mode === 'daily') return;
     if (!S.solved && S.stats.streak) { S.stats.streak = 0; persist(); }
     newChallenge();
     render();
@@ -189,12 +242,20 @@
   }
 
   function renderHeader() {
-    $('title').textContent = `Desafío ${S.n}`;
+    const daily = S.mode === 'daily';
+    $('title').textContent = daily ? `Desafío del día · ${prettyDate(S.dayKey)}` : `Desafío ${S.n}`;
+    document.querySelectorAll('[data-mode]').forEach((b) => {
+      const on = b.dataset.mode === S.mode;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
     $('level-pill').textContent = `Nivel ${S.level}`;
     document.querySelectorAll('.level').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.level) === S.level)));
     $('show-ideal').checked = S.showIdeal;
-    $('streak').innerHTML =
-      `<div class="k">Racha perfecta</div><div class="v">${S.stats.streak} <small>seguidas</small></div>` +
+    $('streak').innerHTML = daily
+      ? `<div class="k">Racha de días</div><div class="v">${dailyStreak()} <small>${dailyStreak() === 1 ? 'día' : 'días'}</small></div>` +
+        `<div class="s">Hoy resuelto en: ${[1, 2, 3].filter((l) => dailyRecord(S.dayKey, l)).map((l) => 'nivel ' + l).join(', ') || 'ningún nivel todavía'}</div>`
+      : `<div class="k">Racha perfecta</div><div class="v">${S.stats.streak} <small>seguidas</small></div>` +
       `<div class="s">Mejor: ${S.stats.best} · Resueltas: ${S.stats.solved} · Perfectas: ${S.stats.perfect}</div>`;
   }
 
@@ -237,12 +298,26 @@
     if (!S.solved) return;
     const perfect = moves() === S.optimal;
     b.className = 'banner' + (perfect ? ' perfect' : '');
+    if (S.mode === 'daily') {
+      b.innerHTML = (perfect
+        ? `<span class="big">¡Desafío del día perfecto!</span><small>${moves()} movimientos, el mínimo posible.</small>`
+        : `<span class="big">Desafío del día resuelto en ${moves()}</span><small>El mínimo posible era ${S.optimal}. Podés reintentar para mejorar.</small>`) +
+        `<small>Volvé mañana por uno nuevo · racha: ${dailyStreak()} ${dailyStreak() === 1 ? 'día' : 'días'}</small>`;
+      return;
+    }
     b.innerHTML = perfect
       ? `<span class="big">¡Perfecto!</span><small>${moves()} movimientos, el mínimo posible.</small>`
       : `<span class="big">Resuelta en ${moves()}</span><small>El mínimo posible era ${S.optimal}.</small>`;
   }
 
   function renderActions() {
+    if (S.solved && S.mode === 'daily') {
+      $('actions').innerHTML =
+        `<button class="btn primary big" data-share="1">Compartir resultado</button>` +
+        `<button class="btn" data-retry-daily="1">${svg('retry')}Reintentar</button>` +
+        `<button class="btn" data-mode="free">${svg('skip')}Seguir jugando</button>`;
+      return;
+    }
     if (S.solved) {
       $('actions').innerHTML = `<button class="btn primary big" data-next="1">Siguiente carta ${svg('skip')}</button>`;
       return;
@@ -252,7 +327,7 @@
       `<button class="btn primary" data-hint="1">${svg('hint')}Pista</button>` +
       `<button class="btn" data-undo="1" ${has ? '' : 'disabled'}>${svg('undo')}Deshacer</button>` +
       `<button class="btn" data-restart="1" ${has ? '' : 'disabled'}>${svg('retry')}Reintentar</button>` +
-      `<button class="btn" data-next="1">${svg('skip')}Saltar</button>`;
+      (S.mode === 'daily' ? '' : `<button class="btn" data-next="1">${svg('skip')}Saltar</button>`);
   }
 
   function render() {
@@ -276,13 +351,28 @@
     const t = e.target.closest('button');
     if (!t) return;
     const d = t.dataset;
-    if (d.op) doOp(d.op);
+    if (d.mode) setMode(d.mode);
+    else if (d.share) shareDaily();
+    else if (d.retryDaily) { startDaily(); render(); }
+    else if (d.op) doOp(d.op);
     else if (d.undo) undo();
     else if (d.hint) showHint();
     else if (d.restart) restartChallenge();
     else if (d.next) skipChallenge();
     else if (d.level) setLevel(Number(d.level));
   });
+
+  function shareDaily() {
+    const r = dailyRecord();
+    if (!r) return;
+    const mark = r.moves === r.optimal ? '⭐' : '✅';
+    const text = `The Royal Study · ${prettyDate(S.dayKey)} · Nivel ${S.level}\n${mark} ${r.moves} movimientos (ideal ${r.optimal})${r.hints ? ` · ${r.hints} pista${r.hints > 1 ? 's' : ''}` : ''}\nhttps://royal-study.vercel.app`;
+    const btn = document.querySelector('[data-share]');
+    const done = (msg) => { if (btn) { btn.textContent = msg; setTimeout(() => render(), 1800); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => done('¡Copiado!'), () => done('No se pudo copiar'));
+    } else done('No se pudo copiar');
+  }
 
   $('show-ideal').addEventListener('change', (e) => { S.showIdeal = e.target.checked; persist(); render(); });
   $('open-rules').addEventListener('click', () => $('rules').showModal());
