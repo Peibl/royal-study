@@ -250,8 +250,12 @@
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     $('level-pill').textContent = `Nivel ${S.level}`;
+    const chip = $('daily-chip');
+    chip.hidden = !daily;
+    chip.textContent = `Racha ${dailyStreak()} ${dailyStreak() === 1 ? 'día' : 'días'}`;
     document.querySelectorAll('.level').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.level) === S.level)));
     $('show-ideal').checked = S.showIdeal;
+    $('show-ideal-m').checked = S.showIdeal;
     $('streak').innerHTML = daily
       ? `<div class="k">Racha de días</div><div class="v">${dailyStreak()} <small>${dailyStreak() === 1 ? 'día' : 'días'}</small></div>` +
         `<div class="s">Hoy resuelto en: ${[1, 2, 3].filter((l) => dailyRecord(S.dayKey, l)).map((l) => 'nivel ' + l).join(', ') || 'ningún nivel todavía'}</div>`
@@ -261,7 +265,7 @@
 
   function renderStats() {
     $('stats').innerHTML =
-      `<div class="stat"><div class="k">Movimientos</div><div class="v">${moves()}</div></div>` +
+      `<div class="stat"><div class="k"><span class="long">Movimientos</span><span class="short">Mov.</span></div><div class="v">${moves()}</div></div>` +
       `<div class="stat ideal"><div class="k">Ideal</div><div class="v">${S.showIdeal || S.solved ? S.optimal : '?'}</div></div>` +
       `<div class="stat"><div class="k">Pistas</div><div class="v">${S.hints}</div></div>`;
   }
@@ -362,6 +366,19 @@
     else if (d.level) setLevel(Number(d.level));
   });
 
+  function renderStatsDialog() {
+    const cell = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    const days = Object.keys(S.daily);
+    const perfectDays = days.reduce((n, d) => n + Object.values(S.daily[d]).filter((r) => r.moves === r.optimal).length, 0);
+    $('stats-body').innerHTML =
+      '<div class="stats-title">Modo libre</div><div class="stats-grid">' +
+      cell('Resueltas', S.stats.solved) + cell('Perfectas', S.stats.perfect) +
+      cell('Racha perfecta', S.stats.streak) + cell('Mejor racha', S.stats.best) + '</div>' +
+      '<div class="stats-title">Desafío del día</div><div class="stats-grid">' +
+      cell('Racha de días', dailyStreak()) + cell('Días jugados', days.length) +
+      cell('Perfectos', perfectDays) + '</div>';
+  }
+
   function shareDaily() {
     const r = dailyRecord();
     if (!r) return;
@@ -374,8 +391,9 @@
     } else done('No se pudo copiar');
   }
 
-  $('show-ideal').addEventListener('change', (e) => { S.showIdeal = e.target.checked; persist(); render(); });
-  $('open-rules').addEventListener('click', () => $('rules').showModal());
+  [$('show-ideal'), $('show-ideal-m')].forEach((el) => el.addEventListener('change', (e) => { S.showIdeal = e.target.checked; persist(); render(); }));
+  document.querySelectorAll('[data-open-rules]').forEach((b) => b.addEventListener('click', () => $('rules').showModal()));
+  document.querySelectorAll('[data-open-stats]').forEach((b) => b.addEventListener('click', () => { renderStatsDialog(); $('stats-dialog').showModal(); }));
 
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('dialog') || e.metaKey || e.ctrlKey || e.altKey) return;

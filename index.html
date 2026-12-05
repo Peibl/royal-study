@@ -26,8 +26,11 @@
         <button class="nav-item" type="button" data-mode="daily">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> Desafío del día
         </button>
-        <button class="nav-item" id="open-rules" type="button">
+        <button class="nav-item" id="open-rules" data-open-rules type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg> Reglas
+        </button>
+        <button class="nav-item" type="button" data-open-stats>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg> Estadísticas
         </button>
       </nav>
 
@@ -35,8 +38,8 @@
         <div class="side-title">Nivel</div>
         <div class="levels" id="levels" role="radiogroup" aria-label="Nivel">
           <button class="level" type="button" role="radio" data-level="1"><b>1</b><span>Ajedrez</span></button>
-          <button class="level" type="button" role="radio" data-level="2"><b>2</b><span>Girar carta</span></button>
-          <button class="level" type="button" role="radio" data-level="3"><b>3</b><span>Espejar carta</span></button>
+          <button class="level" type="button" role="radio" data-level="2"><b>2</b><span>Girar<span class="x"> carta</span></span></button>
+          <button class="level" type="button" role="radio" data-level="3"><b>3</b><span>Espejar<span class="x"> carta</span></span></button>
         </div>
         <label class="switch">
           <input type="checkbox" id="show-ideal" checked>
@@ -50,10 +53,12 @@
     <main id="main">
       <section id="board-col">
         <div class="board-head">
-          <div>
+          <img class="head-k" src="assets/pieces/chessnut/K.svg" alt="" width="28" height="28">
+          <div class="head-text">
             <h1 id="title">Desafío 1</h1>
             <p>Llevá las piezas a la posición de la carta</p>
           </div>
+          <div class="pill chip" id="daily-chip" hidden></div>
           <div class="pill" id="level-pill">Nivel 1</div>
         </div>
 
@@ -64,6 +69,7 @@
       </section>
 
       <aside id="side-panel">
+        <div class="strip">
         <div class="panel">
           <div class="panel-head">
             <h2>Carta objetivo</h2>
@@ -73,6 +79,7 @@
         </div>
 
         <div class="stats" id="stats"></div>
+        </div>
 
         <div class="panel" id="tools" hidden>
           <div class="panel-head">
@@ -89,6 +96,22 @@
       </aside>
     </main>
   </div>
+
+  <nav id="tabbar" aria-label="Principal">
+    <button class="tab active" type="button" data-mode="free" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg>Jugar</button>
+    <button class="tab" type="button" data-mode="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Del día</button>
+    <button class="tab" type="button" data-open-rules><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>Reglas</button>
+    <button class="tab" type="button" data-open-stats><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Stats</button>
+  </nav>
+
+  <dialog id="stats-dialog">
+    <form method="dialog" class="rules-box">
+      <h2>Estadísticas</h2>
+      <div id="stats-body"></div>
+      <label class="switch dialog-switch"><input type="checkbox" id="show-ideal-m" checked><span>Mostrar movimientos ideales</span></label>
+      <button class="primary-btn" value="close">Cerrar</button>
+    </form>
+  </dialog>
 
   <dialog id="rules">
     <form method="dialog" class="rules-box">
