@@ -191,8 +191,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .primary-btn { align-self: flex-end; border: 0; border-bottom: 4px solid var(--green-edge); border-radius: 8px; background: var(--green); color: #fff; font-weight: 800; padding: 12px 22px; cursor: pointer; }
 
 .k .short { display: none; }
-.fb-btn { align-self: flex-start; border: 0; background: none; color: var(--green); font-weight: 700; font-size: 14px; padding: 10px 0; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.fb-btn:focus-visible { outline: 3px solid var(--hint); outline-offset: 2px; }
 .help-btn { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--panel-2); color: var(--soft); font-weight: 800; font-size: 15px; cursor: pointer; position: relative; }
 .help-btn::after { content: ''; position: absolute; inset: -6px; }
 .help-btn:hover { background: #46433f; color: var(--ink); }

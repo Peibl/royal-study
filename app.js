@@ -369,21 +369,6 @@
     else if (d.level) setLevel(Number(d.level));
   });
 
-  // Where feedback goes. Swap this for a form URL (e.g. Google Forms) if preferred.
-  const FEEDBACK_URL = 'https://github.com/Peibl/royal-study/issues/new';
-
-  function openFeedback() {
-    const ctx = [
-      `Modo: ${S.mode === 'daily' ? 'Desafío del día ' + S.dayKey : 'libre'}`,
-      `Nivel: ${S.level}`,
-      `Pantalla: ${window.innerWidth}x${window.innerHeight}`,
-      `Navegador: ${navigator.userAgent}`,
-    ].join('\n');
-    const body = `**¿Qué pasó? (o qué idea tenés)**\n\n\n---\nDatos automáticos (podés borrarlos):\n${ctx}`;
-    const url = `${FEEDBACK_URL}?title=${encodeURIComponent('Feedback: ')}&body=${encodeURIComponent(body)}`;
-    window.open(url, '_blank', 'noopener');
-  }
-
   function openHowto() {
     // Fixed example card: K top-left, Q top-middle, B center, N middle-left, R bottom-right.
     const base = [0, 1, 8, 4, 3];
@@ -429,7 +414,6 @@
 
   [$('show-ideal'), $('show-ideal-m')].forEach((el) => el.addEventListener('change', (e) => { S.showIdeal = e.target.checked; persist(); render(); }));
   $('howto-btn').addEventListener('click', openHowto);
-  document.querySelectorAll('[data-feedback]').forEach((b) => b.addEventListener('click', openFeedback));
   document.querySelectorAll('[data-open-rules]').forEach((b) => b.addEventListener('click', () => $('rules').showModal()));
   document.querySelectorAll('[data-open-stats]').forEach((b) => b.addEventListener('click', () => { renderStatsDialog(); $('stats-dialog').showModal(); }));
 
