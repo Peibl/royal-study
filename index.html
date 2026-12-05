@@ -60,6 +60,7 @@
           </div>
           <div class="pill chip" id="daily-chip" hidden></div>
           <div class="pill" id="level-pill">Nivel 1</div>
+          <button class="help-btn" id="howto-btn" type="button" aria-label="Cómo funcionan girar y espejar la carta" hidden>?</button>
         </div>
 
         <div id="board" class="board" aria-label="Tablero"></div>
@@ -103,6 +104,16 @@
     <button class="tab" type="button" data-open-rules><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>Reglas</button>
     <button class="tab" type="button" data-open-stats><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Stats</button>
   </nav>
+
+  <dialog id="howto">
+    <form method="dialog" class="rules-box">
+      <h2>Girar y espejar la carta</h2>
+      <p class="howto-p">Las piezas del tablero <b>no se mueven</b>: lo que cambia es la carta, o sea, dónde tienen que terminar. Cada giro o espejo cuesta <b>1 movimiento</b>.</p>
+      <div class="howto-figs" id="howto-figs"></div>
+      <p class="howto-p"><b>¿Para qué sirve?</b> A veces, al girar o espejar la carta, el objetivo queda mucho más cerca de tus piezas: pagás 1 movimiento y ahorrás varios. La <b>Pista</b> también te sugiere girar o espejar cuando conviene.</p>
+      <button class="primary-btn" value="close">Entendido</button>
+    </form>
+  </dialog>
 
   <dialog id="stats-dialog">
     <form method="dialog" class="rules-box">

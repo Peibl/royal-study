@@ -191,6 +191,16 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .primary-btn { align-self: flex-end; border: 0; border-bottom: 4px solid var(--green-edge); border-radius: 8px; background: var(--green); color: #fff; font-weight: 800; padding: 12px 22px; cursor: pointer; }
 
 .k .short { display: none; }
+.help-btn { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--panel-2); color: var(--soft); font-weight: 800; font-size: 15px; cursor: pointer; position: relative; }
+.help-btn::after { content: ''; position: absolute; inset: -6px; }
+.help-btn:hover { background: #46433f; color: var(--ink); }
+.help-btn:focus-visible { outline: 3px solid var(--hint); outline-offset: 2px; }
+.howto-p { font-size: 15px; line-height: 1.5; color: var(--soft); }
+.howto-p b { color: var(--ink); }
+.howto-figs { display: flex; gap: 10px; }
+.howto-fig { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); }
+.howto-fig b { color: var(--ink); font-size: 13px; }
+.howto-fig .board.mini { width: 100%; }
 .dialog-switch { margin-top: 4px; }
 
 /* ---------- Shared bits (desktop defaults for mobile-only elements) ---------- */

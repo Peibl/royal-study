@@ -48,10 +48,11 @@
       if (typeof saved.showIdeal === 'boolean') S.showIdeal = saved.showIdeal;
       if (saved.stats) Object.assign(S.stats, saved.stats);
       if (saved.daily && typeof saved.daily === 'object') S.daily = saved.daily;
+      if (saved.seenHowto) S.seenHowto = true;
     }
   } catch (e) { /* no storage: fine */ }
   const persist = () => {
-    try { localStorage.setItem('royal-study', JSON.stringify({ level: S.level, showIdeal: S.showIdeal, stats: S.stats, daily: S.daily })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('royal-study', JSON.stringify({ level: S.level, showIdeal: S.showIdeal, stats: S.stats, daily: S.daily, seenHowto: !!S.seenHowto })); } catch (e) { /* ignore */ }
   };
 
   /* ---------- Daily helpers ---------- */
@@ -116,6 +117,7 @@
     persist();
     if (S.mode === 'daily') startDaily(); else newChallenge();
     render();
+    if (level > 1 && !S.seenHowto) { S.seenHowto = true; persist(); openHowto(); }
   }
 
   function afterAction() {
@@ -250,6 +252,7 @@
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     $('level-pill').textContent = `Nivel ${S.level}`;
+    $('howto-btn').hidden = S.level === 1;
     const chip = $('daily-chip');
     chip.hidden = !daily;
     chip.textContent = `Racha ${dailyStreak()} ${dailyStreak() === 1 ? 'día' : 'días'}`;
@@ -366,6 +369,24 @@
     else if (d.level) setLevel(Number(d.level));
   });
 
+  function openHowto() {
+    // Fixed example card: K top-left, Q top-middle, B center, N middle-left, R bottom-right.
+    const base = [0, 1, 8, 4, 3];
+    const fig = (op, title, sub) => {
+      const t = op ? APPLY[0][op] : 0;
+      const cells = Array.from({ length: 9 }, (_, sq) => {
+        const piece = base.map((s) => TRANSFORMS[t][s]).indexOf(sq);
+        return `<div class="sq ${isDark(sq) ? 'dark' : 'light'}">${piece >= 0 ? pieceImg(piece) : ''}</div>`;
+      }).join('');
+      return `<div class="howto-fig"><div class="board mini">${cells}</div><b>${title}</b>${sub}</div>`;
+    };
+    $('howto-figs').innerHTML =
+      fig(null, 'Carta original', 'como sale') +
+      fig('cw', 'Girada 90°', 'nivel 2 y 3') +
+      fig('flipH', 'Espejada', 'nivel 3');
+    $('howto').showModal();
+  }
+
   function renderStatsDialog() {
     const cell = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
     const days = Object.keys(S.daily);
@@ -392,6 +413,7 @@
   }
 
   [$('show-ideal'), $('show-ideal-m')].forEach((el) => el.addEventListener('change', (e) => { S.showIdeal = e.target.checked; persist(); render(); }));
+  $('howto-btn').addEventListener('click', openHowto);
   document.querySelectorAll('[data-open-rules]').forEach((b) => b.addEventListener('click', () => $('rules').showModal()));
   document.querySelectorAll('[data-open-stats]').forEach((b) => b.addEventListener('click', () => { renderStatsDialog(); $('stats-dialog').showModal(); }));
 
